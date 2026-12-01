@@ -29,7 +29,7 @@
 <link rel="dns-prefetch" href="https://jkpwboekztpkfxivueql.supabase.co">
 <!-- ?v= podbija publish.js razem z numerem buildu. Bez tego przegladarka trzyma
      stary manifest (max-age=600) i po zmianie nazwy nadal proponuje poprzednia. -->
-<link rel="manifest" href="/manifest.webmanifest?v=144">
+<link rel="manifest" href="/manifest.webmanifest?v=145">
 <!-- iOS: ikona ekranu glownego MUSI byc w PNG. Przy SVG telefon pokazuje zrzut strony
      zamiast logo. Te trzy meta wlaczaja tryb pelnoekranowy po dodaniu do ekranu. -->
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -193,6 +193,9 @@ label.fld{display:block;font-size:var(--fs-1);font-weight:600;color:var(--text-2
 /* Trzeci raz w tym pliku: samo [hidden] przegrywa z wlasna regula display elementu.
    Bramka platnosci chowa cale sekcje, wiec musi miec twarda regule. */
 [data-paid-wrap][hidden],[data-paid-only][hidden],[data-paid-card][hidden]{display:none}
+/* Tryb „nie zapisuję snu": znikają wszystkie miejsca mówiące o śnie i produktywności.
+   !important, bo chowane karty mają własne display z reguł płatności. */
+body.bez-snu [data-sen-only]{display:none!important}
 .mat-grid{user-select:none}
 .mat-cell.sel{box-shadow:inset 0 0 0 2px var(--primary)}
 .mat-grid .hd.clk,.mat-grid .hr.clk{cursor:pointer;user-select:none}
@@ -893,6 +896,18 @@ body {
       <div class="row" style="width:auto;flex:none;gap:var(--sp-2)">
         <button class="btn accent" id="dashInstalBtn" style="flex:none" hidden>Zainstaluj</button>
         <button class="icon-btn" id="dashInstalX" title="Nie pokazuj więcej">✕</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="dashSenPyt" hidden>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:var(--sp-3)">
+      <div style="flex:1;min-width:200px">
+        <h2 style="margin-bottom:2px">Nie zapisujesz snu?</h2>
+        <p class="muted" id="dashSenOpis" style="margin:0"></p>
+      </div>
+      <div class="row" style="width:auto;flex:none;gap:var(--sp-2)">
+        <button class="btn accent" id="dashSenTak" style="flex:none">Pokazuj samą naukę</button>
+        <button class="icon-btn" id="dashSenX" title="Zapisuję sen — nie pytaj więcej">✕</button>
       </div>
     </div>
   </div>
@@ -3900,7 +3915,7 @@ body {
         <h2 style="margin:0">Wykres</h2>
         <div class="row" style="width:auto;gap:var(--sp-2)">
           <div class="tabs" id="rywalMetric" style="margin:0">
-            <button data-rm="prod" class="on">Produktywność</button>
+            <button data-rm="prod" class="on" data-sen-only>Produktywność</button>
             <button data-rm="study">Nauka</button>
           </div>
           <div class="tabs" id="rywalRange" style="margin:0">
@@ -3945,7 +3960,7 @@ body {
   <div class="grid3" id="timeStats"></div>
   <div class="card" style="margin-top:var(--sp-4)"><h2>Według kategorii</h2><div id="timeByCat"></div></div>
   <div class="card"><h2>Według dni (ostatnie 7)</h2><div id="timeByDay"></div></div>
-  <div class="card" data-paid-only><h2>Sen a nauka</h2>
+  <div class="card" data-paid-only data-sen-only><h2>Sen a nauka</h2>
     <div id="corrInsights" style="margin-bottom:var(--sp-3)"></div>
     <div id="corrChart"></div>
   </div>
@@ -3973,6 +3988,15 @@ body {
   <div class="grid3" id="slStats"></div>
   <div class="card" style="margin-top:var(--sp-4)"><h2>Ostatnie 14 nocy</h2><div id="slChart"></div></div>
   <div class="card"><h2>Historia</h2><div id="slList"></div></div>
+  <div class="card">
+    <label class="row" style="gap:var(--sp-3);align-items:flex-start;cursor:pointer;flex-wrap:nowrap">
+      <input type="checkbox" id="slPomijaj" style="flex:none;width:18px;height:18px;margin-top:3px">
+      <span style="flex:1;min-width:0">
+        <strong>Nie zapisuję snu</strong>
+        <span class="muted" style="display:block;margin-top:2px">Produktywność liczy się w połowie ze snu, więc bez wpisów wychodzi zaniżona. Z tym zaznaczeniem Day Menu w ogóle jej nie pokazuje — na wykresie, w rywalizacji, w podsumowaniach i w raportach zostaje sama nauka. Zapisane noce zostają i wracają po odznaczeniu.</span>
+      </span>
+    </label>
+  </div>
 </section>
 
 <!-- ============ NAWYKI ============ -->
@@ -3997,7 +4021,7 @@ body {
 <!-- ============ ASYSTENT AI ============ -->
 <section class="view" id="view-asystent">
   <h1>Asystent AI</h1>
-  <p class="sub">Czat z AI, które zna tę aplikację i widzi Twoje dane: naukę, sen, produktywność, plan,
+  <p class="sub">Czat z AI, które zna tę aplikację i widzi Twoje dane: naukę, <span data-sen-only>sen, produktywność, </span>plan,
     sprawdziany, materiały, frekwencję i całą rywalizację ze znajomym. Pytaj o wnioski, nie o same liczby —
     np. „kiedy uczę się najskuteczniej?", „dlaczego przegrywam ten tydzień?", „co poprawić przed maturą?".</p>
   <div id="asAlerty"></div>
@@ -4143,7 +4167,7 @@ body {
    nowsza wersja, powłoka zatrzymuje własne skrypty (window.stop) i uruchamia
    ją w pełnoekranowej ramce (osobne środowisko JS — bez konfliktu zmiennych).
    Każda uruchomiona wersja sprawdza w tle serwer i pobiera nowsze wydania. */
-const DM_BUILD=144;
+const DM_BUILD=145;
 /* Adres sprawdzania aktualizacji. MUSI wskazywac na daymenu.pl, a NIE na stary adres
    github.io: ten od podpiecia domeny zwraca przekierowanie 301 bez naglowka CORS, wiec
    przegladarka blokuje zadanie na etapie przekierowania i aktualizacje przestaja dzialac.
@@ -4212,7 +4236,7 @@ const DM_UPDATE_URL="https://daymenu.pl/";
 "use strict";
 /* ================= DATA ================= */
 const KEY="daymenu_v1";
-const defaults={theme:"light",moods:[],goals:[],books:[],timelog:[],sleep:[],appearance:null,habits:[],account:null,lastCloudSync:null,forest:[],matura:{grid:{},topics:[],plan:[],sessions:[],pomo:{work:25,break:5},prefs:""},exams:{librus:[],fetchedAt:null,err:null,manual:[],retakes:{}},wymagania:{opanowane:{},notatki:{},ukryjFakultatywne:true,ostatnioOtwarty:"matematyka"},materialy:[]};
+const defaults={theme:"light",moods:[],goals:[],books:[],timelog:[],sleep:[],appearance:null,habits:[],account:null,lastCloudSync:null,forest:[],matura:{grid:{},topics:[],plan:[],sessions:[],pomo:{work:25,break:5},prefs:""},exams:{librus:[],fetchedAt:null,err:null,manual:[],retakes:{}},wymagania:{opanowane:{},notatki:{},ukryjFakultatywne:true,ostatnioOtwarty:"matematyka"},materialy:[],senPomijaj:false,senPytanieUkryte:false};
 let S=load();
 let sbSession=null; // zadeklarowane WCZEŚNIE — save()→cloudQueuePush() bywa wołane już przy starcie (matMigrate), zanim wykona się sekcja chmury
 /* Object.assign({},defaults,...) kopiuje TYLKO pierwszy poziom, wiec przy braku danego klucza
@@ -4260,7 +4284,11 @@ function widgetPayload(){
   // v1 — liczone identycznie jak dawniej (czyta je stary WidgetProvider)
   const blocks=(m.plan||[]).filter(b=>b.day===dow),done=blocks.filter(b=>b.doneWeek===wk).length;
   const days=[];
-  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=ymdLocal(d);const v=pctProd(ds);days.push({l:WIDGET_DL[(d.getDay()+6)%7],v:v==null?-1:Math.round(v),d:ds});}
+  /* Słupki: produktywność, a w trybie „nie zapisuję snu" — sama nauka. Tytuł nad wykresem
+     jedzie w payloadzie (chartTitle), żeby widżet nie podpisywał nauki produktywnością.
+     Stary APK pola nie czyta i zostaje przy swoim napisie — stąd nowy APK po tej zmianie. */
+  const bezSnu=senPomijany();
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=ymdLocal(d);const v=bezSnu?pctStudy(ds):pctProd(ds);days.push({l:WIDGET_DL[(d.getDay()+6)%7],v:v==null?-1:Math.round(v),d:ds});}
   // v2 — plan całego tygodnia (bloki planu + własne aktywności typu nauka z siatki)
   const plan={},lessons={},school={};
   for(let d=0;d<7;d++){plan[d]=[];lessons[d]=[];}
@@ -4276,7 +4304,8 @@ function widgetPayload(){
   for(const k in (S.exams.retakes||{})){const r=S.exams.retakes[k];if(!r||r.done||!isYmd(r.date)||r.date<t)continue;const x=byKey[k];exams.push({date:r.date,time:r.time||"",subject:wCut(x?(x.subject||x.type||"Sprawdzian"):"Poprawa",40),type:"Poprawa",retake:true});}
   exams.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
   const mon=new Date();mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
-  return {total:blocks.length,done,days,v:2,updatedAt:Date.now(),weekId:wk,weekStart:ymdLocal(mon),plan,lessons,school,exams:exams.slice(0,10)};
+  return {total:blocks.length,done,days,v:2,updatedAt:Date.now(),weekId:wk,weekStart:ymdLocal(mon),plan,lessons,school,exams:exams.slice(0,10),
+          chartTitle:bezSnu?"Nauka — 7 dni":"Produktywność — 7 dni"};
 }
 let widgetPushTimer=null;
 function widgetQueuePush(){clearTimeout(widgetPushTimer);widgetPushTimer=setTimeout(widgetPush,1200)}
@@ -4357,6 +4386,9 @@ function applyTheme(){
   r.setProperty("--bg-overlay",(a.bgOverlay??75)/100);
   r.setProperty("--bg-blur",(a.bgBlur??6)+"px");
   document.body.classList.toggle("has-bg",!!a.hasBg&&!!_bgUrl);
+  /* Tryb bez snu też jest klasą na <body>, a applyTheme() leci przy starcie, po pobraniu
+     danych z chmury, po imporcie i po przelogowaniu — czyli wszędzie tam, gdzie S się zmienia. */
+  senPomijajUI();
 }
 async function loadBg(){
   if(!S.appearance||!S.appearance.hasBg)return;
@@ -4450,8 +4482,25 @@ $("#dashInstalX").onclick=()=>{
 /* ================= DASHBOARD ================= */
 const MOODS=["Bardzo źle","Źle","Neutralnie","Dobrze","Świetnie"];
 const MOOD_COLORS=["var(--bad)","var(--accent)","var(--warn)","var(--primary)","var(--good)"];
+/* Propozycja trybu bez snu. Pokazujemy ją komuś, kto apki UŻYWA (ma naukę w tym tygodniu),
+   ale snu nie zapisuje — czyli dokładnie komuś, komu produktywność pokazuje połowę prawdy.
+   Jedna decyzja w którąkolwiek stronę gasi kartę na zawsze (S.senPytanieUkryte). */
+function renderSenPyt(){
+  const box=$("#dashSenPyt");if(!box)return;
+  if(senPomijany()||S.senPytanieUkryte){box.hidden=true;return}
+  const od=new Date();od.setDate(od.getDate()-6);
+  const odDs=dsLok(od);
+  const uczySie=(S.matura.sessions||[]).some(s=>s.date>=odDs);
+  const brak=senBrakDni(7);
+  box.hidden=!(uczySie&&brak>=5);
+  if(box.hidden)return;
+  $("#dashSenOpis").textContent=`${brak} z ostatnich 7 dni jest bez wpisu snu, a produktywność liczy się w połowie ze snu — wychodzi więc zaniżona. Mogę jej w ogóle nie pokazywać i zostawić samą naukę.`;
+}
+$("#dashSenTak").onclick=()=>senPomijajUstaw(true);
+$("#dashSenX").onclick=()=>{S.senPytanieUkryte=true;save();renderSenPyt()};
 function renderDash(){
   renderInstal();
+  renderSenPyt();
   const h=new Date().getHours();
   $("#dashHello").textContent=(h<5?"Dobrej nocy":h<12?"Dzień dobry":h<18?"Cześć":"Dobry wieczór")+(S.account?", "+S.account.name:"")+"!";
   $("#dashDate").textContent=new Date().toLocaleDateString("pl-PL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -4461,7 +4510,9 @@ function renderDash(){
   $("#dashStats").innerHTML=`
     <div class="stat"><div class="v">${fmtMin(studyToday)}</div><div class="l">Nauka dzisiaj</div></div>
     <div class="stat"><div class="v">${pomoToday}</div><div class="l">Sesje pomodoro dzisiaj</div></div>
-    <div class="stat"><div class="v">${sl?fmtMin(sleepMin(sl)):"—"}</div><div class="l">Sen ostatniej nocy</div></div>
+    ${senPomijany()
+      ? `<div class="stat"><div class="v">${fmtMin(S.matura.sessions.filter(s=>(rywalWeekDates?rywalWeekDates():[]).includes(s.date)).reduce((a,s)=>a+s.minutes,0))}</div><div class="l">Nauka w tym tygodniu</div></div>`
+      : `<div class="stat"><div class="v">${sl?fmtMin(sleepMin(sl)):"—"}</div><div class="l">Sen ostatniej nocy</div></div>`}
     <div class="stat"><div class="v">${S.habits.length?S.habits.filter(h=>h.days[today()]).length+"/"+S.habits.length:"—"}</div><div class="l">Nawyki dzisiaj</div></div>`;
     /* Kafelki „Książki w trakcie" i „Dzisiejszy nastrój" zdjęte razem z ukryciem ich zakładek —
        prowadziłyby do widoków, których nie ma w nawigacji. Dane w S.books/S.moods zostają. */
@@ -7889,6 +7940,44 @@ function pctProd(ds){ // Produktywność = sen 50% + nauka 50%
   if(!hs&&!ht)return null;
   return ((hs?pctSleep(ds):0)+(ht?studyHours(ds)/3*100:0))/2;
 }
+/* ---- TRYB BEZ SNU ----
+   Kto nie zapisuje snu (nie chce albo nie ma czasu), nie powinien oglądać produktywności:
+   jej wzór to w połowie sen, więc bez wpisów pokazuje liczbę zaniżoną o połowę i człowiek
+   wygląda na leniwego mimo przepracowanego dnia. W tym trybie wszędzie — wykres, rywalizacja,
+   podsumowania, profil, widżet, AI — zostaje sama NAUKA. Liczenie (pctProd, stats_daily,
+   punkty rywalizacji) zostaje nietknięte: znajomi dalej mają z czym się porównywać, a po
+   wyłączeniu trybu historia produktywności wraca w całości. */
+function senPomijany(){return !!S.senPomijaj}
+/* Ile z ostatnich n dni nie ma wpisu snu — na tej podstawie proponujemy tryb na Pulpicie. */
+function senBrakDni(n){
+  let brak=0;
+  for(let i=0;i<n;i++){const d=new Date();d.setDate(d.getDate()-i);if(!slOf(dsLok(d)))brak++;}
+  return brak;
+}
+/* Przełącznik dotyka wszystkiego, co widać na ekranie, więc przerysowujemy bieżący widok
+   i czyścimy zbuforowany blok danych asystenta (inaczej AI dalej mówiłoby o produktywności). */
+function senPomijajUstaw(wl){
+  S.senPomijaj=!!wl;
+  S.senPytanieUkryte=true;          // raz zdecydowane = nie pytamy więcej
+  asBlokDanych=null;
+  save();
+  if(senPomijany()&&!chartOn.nauka)chartOn.nauka=true;
+  if(senPomijany()&&rywalMetric!=="study"){rywalMetric="study";$$("#rywalMetric button").forEach(x=>x.classList.toggle("on",x.dataset.rm==="study"));}
+  senPomijajUI();
+  const akt=document.querySelector(".view.active");
+  const v=akt?akt.id.replace("view-",""):null;
+  if(v&&renderers[v])renderers[v]();
+  if(typeof widgetQueuePush==="function")widgetQueuePush();
+}
+/* Elementy, które mają zniknąć z całej aplikacji, a nie tylko z aktywnego widoku. Chowamy
+   je KLASĄ na <body>, nie atrybutem hidden: te same karty przełącza co chwilę kod płatności
+   (data-paid-only), więc ustawianie im hidden z dwóch miejsc kończyłoby się tym, że jedno
+   odsłania to, co drugie schowało. */
+function senPomijajUI(){
+  document.body.classList.toggle("bez-snu",senPomijany());
+  const checkbox=document.getElementById("slPomijaj");
+  if(checkbox)checkbox.checked=senPomijany();
+}
 // „Nastrój" i „Humor" usunięte z wykresu razem z zakładką Mood tracker (build 57)
 const CHART_SERIES=[
   {id:"prod",label:"Produktywność",color:"#2d6cdf",fn:pctProd},
@@ -7897,6 +7986,8 @@ const CHART_SERIES=[
 ];
 let chartRange=7;
 let chartOn={prod:true,sen:false,nauka:true};
+/* W trybie „nie zapisuję snu" z wykresu znikają obie linie zależne od snu — zostaje Nauka. */
+function chartSerie(){return senPomijany()?CHART_SERIES.filter(s=>s.id==="nauka"):CHART_SERIES}
 function chartData(){
   let start;
   if(chartRange){start=new Date();start.setDate(start.getDate()-chartRange+1)}
@@ -7921,7 +8012,7 @@ function chartData(){
 function renderChartLegend(pts){
   const lastVal={};
   CHART_SERIES.forEach(s=>{const nn=pts.map(p=>p.v[s.id]).filter(x=>x!=null);lastVal[s.id]=nn.length?Math.round(nn[nn.length-1]):null;});
-  $("#chartLegend").innerHTML=CHART_SERIES.map(s=>`
+  $("#chartLegend").innerHTML=chartSerie().map(s=>`
     <label class="${chartOn[s.id]?"":"off"}" data-sid="${s.id}">
       <input type="checkbox" ${chartOn[s.id]?"checked":""}>
       <span class="swatch" style="background:${s.color}"></span>${s.label}
@@ -7973,11 +8064,13 @@ function renderMainChart(){
   const all=chartData();
   chartPtsLen=all.length;
   const win=chartWinClamp(all.length),pts=all.slice(win.i0,win.i1+1);
+  // bez snu zostaje jedna linia — gdyby była odznaczona, wykres byłby pusty bez powodu
+  if(senPomijany()&&!chartOn.nauka)chartOn.nauka=true;
   renderChartLegend(pts);
-  const active=CHART_SERIES.filter(s=>chartOn[s.id]);
+  const active=chartSerie().filter(s=>chartOn[s.id]);
   const anyData=active.some(s=>pts.some(p=>p.v[s.id]!=null));
   if(!active.length||!anyData){
-    $("#mainChart").innerHTML=`<div class="empty">${!active.length?"Zaznacz przynajmniej jedną linię powyżej.":"Brak danych w tym zakresie — zapisuj sen i naukę."}</div>`;
+    $("#mainChart").innerHTML=`<div class="empty">${!active.length?"Zaznacz przynajmniej jedną linię powyżej.":senPomijany()?"Brak danych w tym zakresie — zapisuj naukę.":"Brak danych w tym zakresie — zapisuj sen i naukę."}</div>`;
     return;
   }
   /* Sen i Nauka: uzupełniamy luki. Produktywność liczymy NA NOWO z tych uzupełnionych linii,
@@ -8125,12 +8218,17 @@ $$("#chartTabs button").forEach(b=>b.onclick=()=>{
 })();
 $("#chartAiBtn").onclick=async()=>{
   const pts=chartData();
-  if(!pts.some(p=>CHART_SERIES.some(s=>p.v[s.id]!=null)))return toast("Brak danych do analizy");
+  if(!pts.some(p=>chartSerie().some(s=>p.v[s.id]!=null)))return toast("Brak danych do analizy");
   $("#chartAiBtn").disabled=true;$("#chartAiNote").hidden=false;$("#chartAiNote").textContent="AI analizuje dane…";
   try{
     const from=pts[0].ds;
     const sleeps=S.sleep.filter(x=>x.date>=from);
-    const summary={
+    /* Bez snu wysyłamy modelowi WYŁĄCZNIE naukę — inaczej napisałby o produktywności,
+       której użytkownik nie ma na ekranie, i o śnie, którego nie zapisuje. */
+    const summary=senPomijany()?{
+      daty:pts.map(p=>p.ds),
+      nauka:pts.map(p=>p.v.nauka!=null?Math.round(p.v.nauka):null)
+    }:{
       daty:pts.map(p=>p.ds),
       produktywnosc:pts.map(p=>p.v.prod!=null?Math.round(p.v.prod):null),
       sen:pts.map(p=>p.v.sen!=null?Math.round(p.v.sen):null),
@@ -8138,7 +8236,9 @@ $("#chartAiBtn").onclick=async()=>{
       sredniSenMin:sleeps.length?Math.round(sleeps.reduce((a,x)=>a+sleepMin(x),0)/sleeps.length):null
     };
     const text=await aiCall(
-      "Jesteś analitykiem w aplikacji Day Menu. Wskaźniki dzienne (%): Sen (8-9h=100%, mniej i więcej niżej), Nauka (godziny/3×100%, może przekroczyć 100%), Produktywność (średnia snu i nauki). Odpowiadasz po polsku, zwięźle (3-6 zdań): trend, co ciągnie wyniki w górę/dół, zależność między snem a nauką, jedna konkretna rada. Bez markdown, bez nagłówków.",
+      senPomijany()
+      ? "Jesteś analitykiem w aplikacji Day Menu. Dostajesz jeden wskaźnik dzienny: Nauka (godziny/3×100%, może przekroczyć 100%). Użytkownik nie zapisuje snu, więc o śnie ani o produktywności nie piszesz ani słowem i nie namawiasz do ich zapisywania. Odpowiadasz po polsku, zwięźle (3-6 zdań): trend, dni mocne i słabe, regularność, jedna konkretna rada. Bez markdown, bez nagłówków."
+      : "Jesteś analitykiem w aplikacji Day Menu. Wskaźniki dzienne (%): Sen (8-9h=100%, mniej i więcej niżej), Nauka (godziny/3×100%, może przekroczyć 100%), Produktywność (średnia snu i nauki). Odpowiadasz po polsku, zwięźle (3-6 zdań): trend, co ciągnie wyniki w górę/dół, zależność między snem a nauką, jedna konkretna rada. Bez markdown, bez nagłówków.",
       [{role:"user",content:"Dane z wybranego zakresu: "+JSON.stringify(summary)}],
       800
     );
@@ -8956,7 +9056,8 @@ function asystentKontekst(){
     nawyki:(S.habits||[]).map(h=>({nazwa:h.name,zrobionychDni:Object.keys(h.days||{}).filter(ds=>h.days[ds]).length})),
     analizyPoSprawdzianach:Object.values(S.asystentAnalizy||{}).filter(a=>a&&a.wniosek)
       .map(a=>({data:a.data,przedmiot:a.przedmiot,ocena:a.ocena,wniosek:a.wniosek})),
-    cele:(S.goals||[]).map(g=>({nazwa:g.name||g.text||"(cel)",krokiZrobione:(g.steps||[]).filter(s=>s.done).length,krokiLacznie:(g.steps||[]).length}))
+    cele:(S.goals||[]).map(g=>({nazwa:g.name||g.text||"(cel)",krokiZrobione:(g.steps||[]).filter(s=>s.done).length,krokiLacznie:(g.steps||[]).length})),
+    ustawienia:{zapisujeSen:!senPomijany(),produktywnoscUkryta:senPomijany()}
   };
   /* Rywalizacja: punkty liczy TA SAMA pktOblicz() co zakładka, więc model widzi dokładnie to,
      co użytkownik na ekranie — inaczej doradzałby na podstawie innych liczb niż te widoczne. */
@@ -9043,10 +9144,13 @@ function asKrotkiStan(k){
     najblizszeSprawdziany:k.sprawdziany.filter(e=>e.zaDni!=null&&e.zaDni>=0).slice(0,5),
     punkty:k.rywalizacja?k.rywalizacja.gracze:null};
 }
+/* Tryb bez snu zmienia nie tylko ekran, ale i to, o czym asystent ma prawo mówić: inaczej
+   doradzałby w kategoriach wskaźnika, którego użytkownik u siebie nie widzi. */
+const AS_BEZ_SNU=`\n\nTRYB UŻYTKOWNIKA: ten użytkownik NIE ZAPISUJE SNU i wyłączył produktywność. Aplikacja nie pokazuje mu nigdzie produktywności ani danych o śnie. Nie używaj słowa „produktywność", nie podawaj jej wartości, nie licz jej i nie opisuj wzoru. Nie namawiaj go do zapisywania snu ani nie tłumacz, co by zyskał — on już tę decyzję podjął. Oceniaj jego okresy wyłącznie po nauce: godziny, regularność, dni z nauką, serie, podział na przedmioty, sprawdziany, oceny i frekwencja.`;
 function asPrefiks(){
   const k=asystentKontekst();
   if(!asBlokDanych){
-    asBlokDanych=AS_OPIS_APKI+"\n\nPEŁNE DANE UŻYTKOWNIKA — CAŁA HISTORIA (JSON, stan na "+new Date().toLocaleString("pl-PL")+"):\n"+JSON.stringify(k);
+    asBlokDanych=AS_OPIS_APKI+(senPomijany()?AS_BEZ_SNU:"")+"\n\nPEŁNE DANE UŻYTKOWNIKA — CAŁA HISTORIA (JSON, stan na "+new Date().toLocaleString("pl-PL")+"):\n"+JSON.stringify(k);
     asOstatniaAktualizacja=JSON.stringify(asKrotkiStan(k));
     return{blok:asBlokDanych,aktualizacja:null};
   }
@@ -9135,7 +9239,9 @@ function asAlerty(){
     const noce=dni.slice(-6).map(ds=>rek[ds]).filter(x=>x.senH!=null).slice(-3);
     if(noce.length===3&&noce.every(x=>x.senH<6))
       out.push({id:"sen:"+dzisDs,waga:"pilne",
-        tekst:`Trzecia noc z rzędu poniżej 6 h snu (${noce.map(x=>x.senH+" h").join(", ")}). Sen to połowa wzoru na produktywność, więc ciągnie ją w dół niezależnie od nauki.`,
+        tekst:`Trzecia noc z rzędu poniżej 6 h snu (${noce.map(x=>x.senH+" h").join(", ")}). `
+          +(senPomijany()?"Krótki sen odbija się na tym, ile realnie wyciągasz z nauki."
+                         :"Sen to połowa wzoru na produktywność, więc ciągnie ją w dół niezależnie od nauki."),
         pytanie:"Trzecią noc śpię poniżej 6 h. Jak to odbija się na mojej nauce według moich danych?"});
 
     // 3. przerwa w nauce (liczona do wczoraj — dziś jeszcze trwa)
@@ -9169,10 +9275,10 @@ function asAlerty(){
         pytanie:`Mam ${p}% frekwencji na przedmiocie ${s}. Czy widać w danych, żeby to szło w parze ze słabszymi ocenami?`});
     });
 
-    // 6. brak wpisów snu psuje liczenie produktywności
+    // 6. brak wpisów snu psuje liczenie produktywności (w trybie bez snu nie ma o czym mówić)
     const bezSnu=dni.slice(-7).filter(ds=>rek[ds].senH==null).length;
-    if(bezSnu>=5)out.push({id:"braksnu:"+dzisDs,waga:"info",
-      tekst:`${bezSnu} z ostatnich 7 dni bez zapisanego snu. Produktywność liczy się wtedy z samej nauki, więc wychodzi zaniżona.`,
+    if(bezSnu>=5&&!senPomijany())out.push({id:"braksnu:"+dzisDs,waga:"info",
+      tekst:`${bezSnu} z ostatnich 7 dni bez zapisanego snu. Produktywność liczy się wtedy z samej nauki, więc wychodzi zaniżona. Jeśli nie zamierzasz zapisywać snu, zaznacz „Nie zapisuję snu" w Liczniku snu — produktywność zniknie i zostanie sama nauka.`,
       pytanie:"Nie zapisuję snu. Jak bardzo zaniża mi to produktywność?"});
   }catch(e){}
   const u=asUkryte();
@@ -9659,6 +9765,12 @@ function renderRywal(){
   $("#rywalLogin").hidden=zalogowany;
   $("#rywalMain").hidden=!zalogowany;
   if(!zalogowany)return;
+  /* Bez snu przełącznik „Produktywność" jest schowany (CSS), więc wykres musi stać na nauce —
+     inaczej zostałby na metryce, której nie da się już zmienić. */
+  if(senPomijany()&&rywalMetric!=="study"){
+    rywalMetric="study";
+    $$("#rywalMetric button").forEach(x=>x.classList.toggle("on",x.dataset.rm==="study"));
+  }
   renderPunkty();renderZaklady();renderSklep();renderChat();
   if($("#view-profil").classList.contains("active"))renderProfil();
   if(rywalProfile){
@@ -9702,7 +9814,7 @@ function renderRywal(){
              </span>
            </th>`).join("")}</tr></thead>
         <tbody>
-          ${wiersz("Średnia produktywność","prod_pct",v=>v+"%")}
+          ${senPomijany()?"":wiersz("Średnia produktywność","prod_pct",v=>v+"%")}
           ${wiersz("Godziny nauki","study_min",v=>fmtMin(v))}
           ${wiersz("Dni z nauką","study_min",()=>"",true)}
         </tbody>
@@ -10227,14 +10339,15 @@ function wrapPojedynek(dni){
   const pary=[
     {co:"godziny nauki",   a:rywalSum(ja.days,dni,"study_min"), b:rywalSum(rywal.days,dni,"study_min"), fmt:v=>fmtMin(v)},
     {co:"zdobyte punkty",  a:mojePkt.zdobyte,                   b:jegoPkt.zdobyte,                      fmt:v=>String(Math.round(v))},
-    {co:"produktywność",   a:rywalAvg(ja.days,dni,"prod_pct"),  b:rywalAvg(rywal.days,dni,"prod_pct"),  fmt:v=>v+"%"},
+    // w trybie bez snu produktywności nie pokazujemy nawet w podsumowaniu — patrz senPomijany()
+    {co:"produktywność",   a:rywalAvg(ja.days,dni,"prod_pct"),  b:rywalAvg(rywal.days,dni,"prod_pct"),  fmt:v=>v+"%", odSnu:true},
     // wydawanie punktów to nie wyścig — tu nikogo nie wyszarzamy
     {co:"wydane w sklepie",a:mojePkt.wydane,                    b:jegoPkt.wydane,                       fmt:v=>String(Math.round(v)), neutralny:true},
   ];
   const zbior=new Set(dni);
   const zaklady=rywalBets.filter(x=>x.status==="settled"&&x.settled_at&&zbior.has(String(x.settled_at).slice(0,10)));
   const mojeId=rywalProfile.user_id;
-  return{ja,rywal,pary,
+  return{ja,rywal,pary:pary.filter(p=>!(p.odSnu&&senPomijany())),
     zakladyMoje:zaklady.filter(x=>!x.split&&x.winner_id===mojeId).length,
     zakladyJego:zaklady.filter(x=>!x.split&&x.winner_id&&x.winner_id!==mojeId).length,
     zakladyRemis:zaklady.filter(x=>x.split).length,
@@ -10288,7 +10401,9 @@ function renderWrapped(){
         <div class="wrap-kafel"><div class="v">${moje.zywe}</div><div class="l">Drzew w lesie${ukonczone!=null?` · ${ukonczone}% sesji`:""}</div></div>
         <div class="wrap-kafel"><div class="v">${moje.poraGodzina==null?"—":moje.poraGodzina+":00"}</div><div class="l">Ulubiona pora nauki</div></div>
         <div class="wrap-kafel"><div class="v">${moje.najlepszy?fmtMin(moje.najlepszy[1]):"—"}</div><div class="l">Najlepszy dzień${moje.najlepszy?" · "+fmtDate(moje.najlepszy[0]).replace(/\s\d{4}$/,""):""}</div></div>
-        <div class="wrap-kafel"><div class="v">${moje.sen==null?"—":fmtMin(moje.sen)}</div><div class="l">Średni sen</div></div>
+        ${senPomijany()
+          ? `<div class="wrap-kafel"><div class="v">${moje.dniWOkresie?fmtMin(Math.round(moje.minuty/moje.dniWOkresie)):"—"}</div><div class="l">Średnio nauki dziennie</div></div>`
+          : `<div class="wrap-kafel"><div class="v">${moje.sen==null?"—":fmtMin(moje.sen)}</div><div class="l">Średni sen</div></div>`}
       </div>
       ${top?`<div style="margin-top:var(--sp-4)"><strong>Na co poszedł czas</strong>${top}</div>`:""}`;
   }
@@ -10478,11 +10593,14 @@ function profStats(){
     poprz=ds;
   }
   const ost30=[];for(let i=0;i<30;i++){const x=new Date();x.setDate(x.getDate()-i);ost30.push(dsLok(x))}
+  // w trybie bez snu kafelki produktywności i snu zastępuje nauka z tego samego okna 30 dni
+  const nauka30=ses.filter(s=>ost30.includes(s.date)).reduce((a,s)=>a+(s.minutes||0),0);
+  const dniNauki30=new Set(ses.filter(s=>ost30.includes(s.date)).map(s=>s.date)).size;
   const prod=ost30.map(pctProd).filter(v=>v!=null);
   const sen=ost30.map(ds=>{const s=slOf(ds);return s?sleepMin(s):null}).filter(v=>v!=null);
   return{
     minuty,sesji:ses.length,drzewa,wTygodniu,seria,najdluzszaSeria:najd,
-    dniNauki:dni.size,
+    dniNauki:dni.size,nauka30,dniNauki30,
     prod:prod.length?Math.round(prod.reduce((a,x)=>a+x,0)/prod.length):null,
     sen:sen.length?Math.round(sen.reduce((a,x)=>a+x,0)/sen.length):null,
     pierwszyDzien:posort[0]||null
@@ -10557,7 +10675,8 @@ function rapStaty(moje){
     dodaj("najlepszy_dzien_czas",fmtMin(moje.najlepszy[1]),"czas nauki w najlepszym dniu");
     dodaj("najlepszy_dzien_data",fmtDate(moje.najlepszy[0]),"data najlepszego dnia");
   }
-  if(moje.sen!=null)dodaj("sredni_sen",fmtMin(moje.sen),"średnia długość snu");
+  // bez snu model nie dostaje tej wartości, więc nie ma jej jak wpleść w raport
+  if(moje.sen!=null&&!senPomijany())dodaj("sredni_sen",fmtMin(moje.sen),"średnia długość snu");
   moje.przedmioty.slice(0,3).forEach(([nazwa,min],i)=>{
     const n=i+1;
     dodaj("przedmiot"+n,nazwa,n+". przedmiot pod względem czasu");
@@ -10753,8 +10872,11 @@ function renderProfil(){
     <div class="stat"><div class="v">${st.seria}</div><div class="l">Dni nauki pod rząd</div></div>
     <div class="stat"><div class="v">${st.najdluzszaSeria}</div><div class="l">Najdłuższa seria</div></div>
     <div class="stat"><div class="v">${st.dniNauki}</div><div class="l">Dni z nauką</div></div>
-    <div class="stat"><div class="v">${st.prod==null?"—":st.prod+"%"}</div><div class="l">Produktywność (30 dni)</div></div>
-    <div class="stat"><div class="v">${st.sen==null?"—":fmtMin(st.sen)}</div><div class="l">Średni sen (30 dni)</div></div>`;
+    ${senPomijany()
+      ? `<div class="stat"><div class="v">${fmtMin(st.nauka30)}</div><div class="l">Nauka (30 dni)</div></div>
+         <div class="stat"><div class="v">${st.dniNauki30}/30</div><div class="l">Dni z nauką (30 dni)</div></div>`
+      : `<div class="stat"><div class="v">${st.prod==null?"—":st.prod+"%"}</div><div class="l">Produktywność (30 dni)</div></div>
+         <div class="stat"><div class="v">${st.sen==null?"—":fmtMin(st.sen)}</div><div class="l">Średni sen (30 dni)</div></div>`}`;
   $("#profOd").textContent=st.pierwszyDzien
     ? `Pierwsza zapisana nauka: ${fmtDate(st.pierwszyDzien)} · ${st.sesji} ${matsPlural(st.sesji,"sesja","sesje","sesji")} w historii.`
     : "Nie masz jeszcze zapisanej żadnej sesji nauki.";
@@ -11524,6 +11646,9 @@ function renderSleep(){
       <button class="icon-btn del" data-del="${s.date}" title="Usuń">✕</button></div>`).join("")
     :`<div class="empty">Zapisz pierwszą noc powyżej, aby zacząć śledzić sen.</div>`;
   $$("#slList [data-del]").forEach(b=>b.onclick=()=>{S.sleep=S.sleep.filter(s=>s.date!==b.dataset.del);save();renderSleep()});
+  const pom=$("#slPomijaj");
+  pom.checked=senPomijany();
+  pom.onchange=()=>senPomijajUstaw(pom.checked);
 }
 $("#slSave").onclick=()=>{
   const date=$("#slDate").value||today(),bed=$("#slBed").value,wake=$("#slWake").value;

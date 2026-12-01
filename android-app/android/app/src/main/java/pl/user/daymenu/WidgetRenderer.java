@@ -87,6 +87,9 @@ final class WidgetRenderer {
             int chartHdp = Math.max(36, hDp - usedDp);
             int chartWdp = Math.max(120, wDp - 24);
             rv.setImageViewBitmap(R.id.widget_chart, chart(ctx, m.chart, chartWdp, chartHdp));
+            // tytul z payloadu: aplikacja przysyla "Nauka - 7 dni", gdy uzytkownik nie zapisuje snu
+            rv.setTextViewText(R.id.widget_chart_label,
+                    m.chartTitle.isEmpty() ? ctx.getString(R.string.widget_chart_title) : m.chartTitle);
         }
 
         // ---- sprawdziany (tylko LARGE) ----

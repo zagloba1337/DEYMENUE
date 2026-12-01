@@ -40,6 +40,9 @@ public final class WidgetModel {
     public final List<Row> today = new ArrayList<>();
     public final List<Bar> chart = new ArrayList<>();   // zawsze 7, ostatni = dziś
     public final List<Exam> exams = new ArrayList<>();
+    /** Tytul nad wykresem. Pusty = domyslny z zasobow (produktywnosc). Aplikacja przysyla
+     *  wlasny, gdy uzytkownik nie zapisuje snu i widzi sama nauke. */
+    public String chartTitle = "";
     public boolean hasSchool;
     public String schoolFrom = "", schoolTo = "";
     public int schoolCount;
@@ -97,6 +100,7 @@ public final class WidgetModel {
 
         JSONObject plan = j.optJSONObject("plan");
         m.legacyOnly = (plan == null);
+        m.chartTitle = j.optString("chartTitle", "").trim();
 
         // ---- wykres: mapujemy każdy dzień payloadu na jego DATĘ, potem czytamy dla dat now-6..now ----
         JSONArray days = j.optJSONArray("days");
